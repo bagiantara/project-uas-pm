@@ -1,19 +1,17 @@
-# Prediksi Pembatalan Pemesanan Hotel (UAS Pembelajaran Mesin)
+## Sumber Data & Reproduksibilitas
+- **Dataset:** Hotel Booking Demand (Kaggle) — `[tempel URL dataset Kaggle yang dipakai]`
+- **Catatan file data:** `data/hotel_bookings.csv` dikecualikan dari Git via `.gitignore` (`data/*.csv`), sehingga penguji perlu mengunduh dataset dari tautan di atas ke folder `data/`.
+- **Seed & Konfigurasi:** `random_state = [cek di src/train_evaluate.py]`, validasi silang 5-fold pada data latih, pipeline tersimpan di `model/hotel_cancellation_best_pipeline.joblib`.
 
-Proyek klasifikasi pembatalan reservasi (`is_canceled`) menggunakan dataset **Hotel Booking Demand** (Kaggle) dengan `scikit-learn` (`Pipeline` dan `ColumnTransformer`), membandingkan **HistGradientBoostingClassifier** dan **RandomForestClassifier**.
+## Kelanjutan UTS & Perbaikan Preprocessing
+- **Keterkaitan dengan UTS:** Melanjutkan masalah klasifikasi pembatalan reservasi (`is_canceled`) dari UTS; perbandingan **HistGradientBoostingClassifier** (F1 `0.5143`, Accuracy `0.7869`) dan **RandomForestClassifier** (F1 `0.4940`, Accuracy `0.7841`) digunakan untuk menguji apakah *gradient boosting* mengungguli *bagging* pada fitur campuran numerik-kategorikal.
+- **Perbaikan preprocessing & alasan:**
+  - Menggabungkan imputasi, *scaling*, dan *one-hot encoding* di dalam `ColumnTransformer` + `Pipeline` agar transformasi di-*fit* hanya pada data latih dan mencegah kebocoran data.
+  - Menstandarkan evaluasi dengan metrik kelas batal (`Precision`, `Recall`, `F1-Score`) dan *confusion matrix* di samping `Accuracy` karena ketidakseimbangan kelas.
 
-## Struktur Proyek
-- `data/hotel_bookings.csv` — dataset mentah (diabaikan oleh `.gitignore`, tidak di-push ke GitHub)
-- `src/train_evaluate.py` — preprocessing, 5-fold cross-validation, training, evaluasi, dan penyimpanan artefak
-- `model/hotel_cancellation_best_pipeline.joblib` — pipeline model terbaik (`HistGradientBoosting`)
-- `output/model_comparison.csv` — rekap perbandingan metrik model
-- `output/cm_histgradientboosting.png` — confusion matrix `HistGradientBoosting`
-- `output/cm_random_forest.png` — confusion matrix `Random Forest`
-- `requirements.txt` — daftar dependensi Python
+## Contoh Prediksi & Analisis Kesalahan
+1. **Data #2 (Kasus *False Negative* / batas *threshold*):** Probabilitas batal `41.20%` → di bawah *threshold* bawaan `0.50`, sehingga terprediksi tidak batal (`0`) meski aktualnya batal (`1`).
+2. **Contoh #2 (`[TP / TN]`):** Aktual `[0/1]`, probabilitas `[isi%]`, prediksi `[0/1]` — `[alasan singkat sesuai hasil uji]`.
+3. **Contoh #3 (`[FP / FN]`):** Aktual `[0/1]`, probabilitas `[isi%]`, prediksi `[0/1]` — `[alasan singkat sesuai hasil uji]`.
 
-## Cara Menjalankan (Windows / PowerShell)
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python src/train_evaluate.py
+- **Keterbatasan & tindak lanjut:** Pada **HistGradientBoosting**, *recall* kelas batal `0.4098` (`2.834` FN vs `1.968` TP pada `17.446` data uji). Tahap berikutnya dapat menguji *threshold tuning* (misalnya `0.35–0.45`), `class_weight`, atau evaluasi *feature importance*.
